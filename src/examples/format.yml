@@ -1,0 +1,31 @@
+---
+description: >
+  Let black rewrite the files instead of only checking them, then hand the
+  result to a later step. Turning 'check' and 'diff' off is what makes black
+  write the files back, so this is only useful when something downstream
+  consumes the reformatted tree, for example a commit or a package build.
+usage:
+  version: 2.1
+  orbs:
+    black: orbss/black@x.y.z
+  jobs:
+    format-sources:
+      executor: black/default
+      steps:
+        - checkout
+        - black/install
+        - black/execute:
+            check: false
+            diff: false
+            targets: src
+        - run:
+            name: Show what black changed
+            command: git --no-pager diff
+        - persist_to_workspace:
+            root: .
+            paths:
+              - src
+  workflows:
+    use-my-orb:
+      jobs:
+        - format-sources

@@ -1,0 +1,25 @@
+---
+description: >
+  Run black on an executor that does not bundle it, such as the CircleCI
+  Python convenience image. Pinning the version keeps the formatting result
+  reproducible, because a new black release can reformat code that used to
+  pass. Options are read from the '[tool.black]' table of 'pyproject.toml'.
+usage:
+  version: 2.1
+  orbs:
+    black: orbss/black@x.y.z
+  jobs:
+    execute-black:
+      docker:
+        - image: cimg/python:3.13
+      steps:
+        - checkout
+        - black/install:
+            version: 26.5.1
+        - black/execute:
+            config-file: pyproject.toml
+            targets: src tests
+  workflows:
+    use-my-orb:
+      jobs:
+        - execute-black

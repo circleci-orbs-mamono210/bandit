@@ -1,0 +1,25 @@
+---
+description: >
+  Install black with pip. Only needed when the executor image does not
+  bundle black already, for example when running on 'cimg/python'.
+parameters:
+  extras:
+    default: ''
+    description: >
+      Comma separated list of pip extras, for example 'jupyter' to let black
+      format '.ipynb' files. Empty installs no extras.
+    type: string
+  version:
+    default: ''
+    description: >
+      Version of black to install, for example '26.5.1'. Empty installs the
+      latest release. Pinning is recommended, because a new black release can
+      change formatting and turn a green pipeline red.
+    type: string
+steps:
+  - run:
+      name: Install black
+      environment:
+        PARAM_EXTRAS: '<<parameters.extras>>'
+        PARAM_VERSION: '<<parameters.version>>'
+      command: <<include(scripts/install.sh)>>

@@ -1,0 +1,15 @@
+---
+description: >
+  CircleCI Python executor for running Black. This executor does not
+  include Black, so run black/install before black/execute.
+docker:
+  - image: '<<parameters.image>>'
+parameters:
+  image:
+    default: cimg/python:3.14
+    type: string
+  resource_class:
+    default: small
+    enum: ["small", "medium", "medium+", "large"]
+    type: enum
+resource_class: '<<parameters.resource_class>>'

@@ -1,0 +1,179 @@
+---
+description: >
+  Execute black
+parameters:
+  check:
+    default: true
+    description: >
+      Do not write the files back, only return the status (black '--check').
+      This is what makes the job fail when a file is not formatted. Set to
+      false to let black rewrite the checked out files instead.
+    type: boolean
+  color:
+    default: auto
+    description: >
+      Colour the diff (black '--color' / '--no-color'). 'auto' passes neither
+      flag, so black's own default and any config file setting apply.
+      'always' is useful on CircleCI, where the log renders ANSI colours but
+      is not a TTY.
+    enum: ["auto", "always", "never"]
+    type: enum
+  config-file:
+    default: ''
+    description: >
+      Path of a config file to read options from (black '--config'). Empty
+      lets black discover 'pyproject.toml' from the project root.
+    type: string
+  diff:
+    default: true
+    description: >
+      Print a diff of the changes black would make (black '--diff') instead
+      of writing the files back.
+    type: boolean
+  excluded-paths:
+    default: ''
+    description: >
+      Regular expression of files and directories to exclude from recursive
+      searches (black '--exclude'). This REPLACES black's built in exclusion
+      list, so prefer 'extend-excluded-paths' unless that is intended.
+    type: string
+  exit-zero:
+    default: false
+    description: >
+      Exit with 0 when black reports files that would be reformatted, so that
+      the job does not fail. Internal black errors, exit code 123, still fail
+      the step.
+    type: boolean
+  extend-excluded-paths:
+    default: ''
+    description: >
+      Regular expression of extra files and directories to exclude on top of
+      black's built in list (black '--extend-exclude').
+    type: string
+  extra-args:
+    default: ''
+    description: >
+      Extra arguments appended to the black invocation verbatim, for options
+      this command does not expose, for example '--ipynb' or '--unstable'.
+    type: string
+  fast:
+    default: false
+    description: >
+      Skip the AST equivalence check performed after formatting
+      (black '--fast').
+    type: boolean
+  force-excluded-paths:
+    default: ''
+    description: >
+      Regular expression of files and directories to exclude even when they
+      are passed explicitly as targets (black '--force-exclude').
+    type: string
+  included-paths:
+    default: ''
+    description: >
+      Regular expression of files and directories to include on recursive
+      searches (black '--include'). Overrides every exclusion, including
+      '.gitignore'.
+    type: string
+  line-length:
+    default: ''
+    description: >
+      Number of characters allowed per line (black '--line-length'). Empty
+      keeps black's default of 88 or the value from the config file.
+    type: string
+  no-cache:
+    default: false
+    description: >
+      Skip reading and writing black's cache (black '--no-cache'). Useful
+      when a CircleCI cache is restored across jobs and stale entries would
+      hide unformatted files.
+    type: boolean
+  output-file:
+    default: ''
+    description: >
+      Tee the combined output of black, the diff and the summary, into this
+      path so it can be stored as an artifact. Parent directories are
+      created. Combine with 'color: never' to keep the file free of ANSI
+      escape sequences.
+    type: string
+  preview:
+    default: false
+    description: >
+      Enable the style changes scheduled for the next major release
+      (black '--preview').
+    type: boolean
+  required-version:
+    default: ''
+    description: >
+      Fail unless the running black reports this version
+      (black '--required-version'). Accepts a full version or a major
+      version, for example '26'.
+    type: string
+  skip-magic-trailing-comma:
+    default: false
+    description: >
+      Do not treat a trailing comma as a reason to split a line
+      (black '--skip-magic-trailing-comma').
+    type: boolean
+  skip-string-normalization:
+    default: false
+    description: >
+      Leave string quotes and prefixes as they are
+      (black '--skip-string-normalization').
+    type: boolean
+  target-versions:
+    default: ''
+    description: >
+      Space or comma separated list of Python versions the output must
+      support, for example 'py311 py312' (black '--target-version', passed
+      once per entry). Empty lets black infer them from the project metadata.
+    type: string
+  targets:
+    default: '.'
+    description: >
+      Space separated list of source files or directories to format.
+    type: string
+  verbose:
+    default: false
+    description: >
+      Report files that were left unchanged or skipped, and which config file
+      was used (black '--verbose'). Helpful when an exclusion regex does not
+      behave as expected.
+    type: boolean
+  workers:
+    default: ''
+    description: >
+      Number of parallel worker processes (black '--workers'). Empty uses one
+      worker per CPU, which can exceed the CPU quota of a small resource
+      class.
+    type: string
+steps:
+  - run:
+      name: Show black version
+      command: <<include(scripts/show-version.sh)>>
+  - run:
+      name: Execute black
+      environment:
+        PARAM_CHECK: '<<parameters.check>>'
+        PARAM_COLOR: '<<parameters.color>>'
+        PARAM_CONFIG_FILE: '<<parameters.config-file>>'
+        PARAM_DIFF: '<<parameters.diff>>'
+        PARAM_EXCLUDED_PATHS: '<<parameters.excluded-paths>>'
+        PARAM_EXIT_ZERO: '<<parameters.exit-zero>>'
+        PARAM_EXTEND_EXCLUDED_PATHS: '<<parameters.extend-excluded-paths>>'
+        PARAM_EXTRA_ARGS: '<<parameters.extra-args>>'
+        PARAM_FAST: '<<parameters.fast>>'
+        PARAM_FORCE_EXCLUDED_PATHS: '<<parameters.force-excluded-paths>>'
+        PARAM_INCLUDED_PATHS: '<<parameters.included-paths>>'
+        PARAM_LINE_LENGTH: '<<parameters.line-length>>'
+        PARAM_NO_CACHE: '<<parameters.no-cache>>'
+        PARAM_OUTPUT_FILE: '<<parameters.output-file>>'
+        PARAM_PREVIEW: '<<parameters.preview>>'
+        PARAM_REQUIRED_VERSION: '<<parameters.required-version>>'
+        PARAM_SKIP_MAGIC_TRAILING_COMMA: '<<parameters.skip-magic-trailing-comma>>'
+        PARAM_SKIP_STRING_NORMALIZATION: '<<parameters.skip-string-normalization>>'
+        PARAM_TARGET_VERSIONS: '<<parameters.target-versions>>'
+        PARAM_TARGETS: '<<parameters.targets>>'
+        PARAM_VERBOSE: '<<parameters.verbose>>'
+        PARAM_WORKERS: '<<parameters.workers>>'
+      command: <<include(scripts/execute.sh)>>

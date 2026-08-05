@@ -1,0 +1,29 @@
+---
+description: >
+  Keep the diff as a build artifact and still fail the job. The reporting run
+  uses 'exit-zero' so that the artifact is stored even when black finds
+  unformatted files, and 'color: never' so the file contains no ANSI escape
+  sequences. The second run is the one that decides whether the job passes.
+usage:
+  version: 2.1
+  orbs:
+    black: orbss/black@x.y.z
+  jobs:
+    execute-black:
+      executor: black/default
+      steps:
+        - checkout
+        - black/install
+        - black/execute:
+            color: never
+            exit-zero: true
+            extend-excluded-paths: '^/tests/fixtures/'
+            output-file: reports/black.diff
+        - store_artifacts:
+            path: reports
+        - black/execute:
+            extend-excluded-paths: '^/tests/fixtures/'
+  workflows:
+    use-my-orb:
+      jobs:
+        - execute-black

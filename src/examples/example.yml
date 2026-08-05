@@ -1,0 +1,20 @@
+---
+description: >
+  Check the checked out code with the default parameters. The job fails as
+  soon as black finds a file it would reformat, and the diff is printed so
+  the failure is actionable.
+usage:
+  version: 2.1
+  orbs:
+    black: orbss/black@x.y.z
+  jobs:
+    execute-black:
+      executor: black/default
+      steps:
+        - checkout
+        - black/install
+        - black/execute
+  workflows:
+    use-my-orb:
+      jobs:
+        - execute-black
