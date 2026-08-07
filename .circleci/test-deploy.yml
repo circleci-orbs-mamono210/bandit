@@ -54,6 +54,61 @@ jobs:
           required-version: "26"
           targets: tests/clean
 
+      # A matching required-version can be combined with exit-zero. The
+      # unformatted fixture makes the formatting run return 1, which must be
+      # converted to 0 only after the version preflight succeeds.
+      - black/execute:
+          exit-zero: true
+          required-version: "26"
+          targets: tests/unformatted/spacing.py
+
+      # A required-version mismatch also returns 1 from black. Verify directly
+      # against the source script that exit-zero does not convert this
+      # particular status into success.
+      - run:
+          name: Verify required-version mismatch is not masked
+          command: |
+            set -euo pipefail
+
+            set +e
+            PARAM_CHECK='true' \
+            PARAM_COLOR='auto' \
+            PARAM_CONFIG_FILE='' \
+            PARAM_DIFF='true' \
+            PARAM_EXCLUDED_PATHS='' \
+            PARAM_EXIT_ZERO='true' \
+            PARAM_EXTEND_EXCLUDED_PATHS='' \
+            PARAM_EXTRA_ARGS='' \
+            PARAM_FAST='false' \
+            PARAM_FORCE_EXCLUDED_PATHS='' \
+            PARAM_INCLUDED_PATHS='' \
+            PARAM_LINE_LENGTH='' \
+            PARAM_NO_CACHE='false' \
+            PARAM_OUTPUT_FILE='' \
+            PARAM_PREVIEW='false' \
+            PARAM_REQUIRED_VERSION='999' \
+            PARAM_SKIP_MAGIC_TRAILING_COMMA='false' \
+            PARAM_SKIP_STRING_NORMALIZATION='false' \
+            PARAM_TARGET_VERSIONS='' \
+            PARAM_TARGETS='tests/clean' \
+            PARAM_VERBOSE='false' \
+            PARAM_WORKERS='' \
+              bash src/scripts/execute.sh
+            status=$?
+            set -e
+
+            if [ "${status}" -eq 0 ]; then
+              echo 'required-version mismatch was masked by exit-zero'
+              exit 1
+            fi
+
+            if [ "${status}" -ne 1 ]; then
+              echo "Expected black required-version status 1, got ${status}"
+              exit 1
+            fi
+
+            echo 'required-version mismatch correctly remained a failure.'
+
       # exit-zero must swallow the "would reformat" status, and the report
       # must land on disk with no ANSI escape sequences in it.
       - black/execute:

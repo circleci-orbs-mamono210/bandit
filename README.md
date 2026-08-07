@@ -98,6 +98,8 @@ Pinning the Black version is strongly recommended. Black's stable style changes 
     required-version: "26"
 ```
 
+A `required-version` mismatch always fails the step, including when `exit-zero: true` is enabled.
+
 ## Configuration with pyproject.toml
 
 Black reads `[tool.black]` from `pyproject.toml` automatically, without any extra install extras.
@@ -117,6 +119,8 @@ Use `config-file` to point at a different file:
 - black/execute:
     config-file: build/black.toml
 ```
+
+Black also supports `required-version` in its configuration. When `exit-zero` is enabled, the Orb performs a small preflight before the formatting run so a required-version mismatch or configuration error cannot be mistaken for the `--check` "would reformat" status.
 
 ## Formatting Selected Paths
 
@@ -225,19 +229,23 @@ workflows:
 
 `exit-zero: true` prevents the reporting step from stopping the job when unformatted files are found, so the artifact is stored. The second run is the one that decides whether the job passes.
 
+Before an `exit-zero` formatting run, the Orb validates Black's configuration and `required-version` with an already formatted code snippet. If that preflight fails, the step fails immediately. `exit-zero` therefore does not hide a Black version mismatch.
+
 `color: never` keeps ANSI escape sequences out of the file. Use `color: always` on the gating run instead, so the diff is coloured in the CircleCI log, which renders ANSI but is not a TTY.
 
 ## Exit Codes
 
-Black uses three exit codes:
+Black uses three primary exit codes:
 
 | Code | Meaning |
 | --- | --- |
 | 0 | Nothing would change |
-| 1 | Some files would be reformatted |
+| 1 | Some files would be reformatted, or the required version does not match |
 | 123 | Internal error |
 
-`exit-zero` only masks code 1. Code 123, which usually means a syntax error in the source, always fails the step. Note that a `required-version` mismatch also exits 1 and is therefore masked by `exit-zero`.
+When `exit-zero` is enabled, the Orb performs a configuration and version preflight before the actual formatting run. A `required-version` mismatch therefore remains a failure even though Black reports it with exit code 1.
+
+After the preflight succeeds, `exit-zero` masks exit code 1 from the formatting run so files that would be reformatted do not stop the job. Internal errors such as exit code 123 continue to fail the step.
 
 ## Commands
 
@@ -261,7 +269,7 @@ Runs Black against the selected source files or directories.
 | `config-file` | string | `""` | Configuration file to read options from |
 | `diff` | boolean | `true` | Print a diff of the changes Black would make |
 | `excluded-paths` | string | `""` | Exclusion regex, replaces the built-in list |
-| `exit-zero` | boolean | `false` | Exit successfully when files would be reformatted |
+| `exit-zero` | boolean | `false` | Exit successfully when files would be reformatted; version/configuration errors still fail |
 | `extend-excluded-paths` | string | `""` | Exclusion regex, added to the built-in list |
 | `extra-args` | string | `""` | Additional Black command-line arguments |
 | `fast` | boolean | `false` | Skip the AST equivalence check |
@@ -271,7 +279,7 @@ Runs Black against the selected source files or directories.
 | `no-cache` | boolean | `false` | Skip reading and writing Black's cache |
 | `output-file` | string | `""` | Path to tee the combined output into |
 | `preview` | boolean | `false` | Enable the next major release's style changes |
-| `required-version` | string | `""` | Fail unless Black reports this version |
+| `required-version` | string | `""` | Fail unless Black reports this version; never masked by `exit-zero` |
 | `skip-magic-trailing-comma` | boolean | `false` | Ignore trailing commas as a splitting hint |
 | `skip-string-normalization` | boolean | `false` | Leave string quotes and prefixes alone |
 | `target-versions` | string | `""` | Space or comma separated Python versions |
@@ -318,13 +326,13 @@ The CircleCI pipeline performs:
 
 The Orb slug has to exist in the registry before the first publish:
 
-```
+```text
 circleci orb create orbss/black --no-prompt
 ```
 
 Production releases use tags in the following format:
 
-```
+```text
 v1.2.3
 ```
 

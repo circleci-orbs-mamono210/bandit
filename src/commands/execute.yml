@@ -41,8 +41,9 @@ parameters:
     default: false
     description: >
       Exit with 0 when black reports files that would be reformatted, so that
-      the job does not fail. Internal black errors, exit code 123, still fail
-      the step.
+      the job does not fail. Before the formatting run, black configuration
+      and required-version are validated separately so version mismatches and
+      configuration errors still fail the step.
     type: boolean
   extend-excluded-paths:
     default: ''
@@ -107,7 +108,8 @@ parameters:
     description: >
       Fail unless the running black reports this version
       (black '--required-version'). Accepts a full version or a major
-      version, for example '26'.
+      version, for example '26'. The version mismatch is never masked by
+      'exit-zero'.
     type: string
   skip-magic-trailing-comma:
     default: false

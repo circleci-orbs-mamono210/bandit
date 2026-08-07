@@ -2,6 +2,7 @@
 set -eo pipefail
 
 BLACK_ARGS=()
+EXTRA_ARGS=()
 
 is_true() {
   case "${1,,}" in
@@ -12,6 +13,63 @@ is_true() {
       return 1
       ;;
   esac
+}
+
+validate_exit_zero_preflight() {
+  local -a PREFLIGHT_ARGS=()
+  local PREFLIGHT_STATUS=0
+  local i=0
+
+  if ! is_true "${PARAM_EXIT_ZERO}"; then
+    return 0
+  fi
+
+  # Preserve the same explicit config and required-version settings used by
+  # the real Black invocation. When no config file is specified, Black's
+  # normal pyproject.toml discovery still applies.
+  if [ -n "${PARAM_CONFIG_FILE}" ]; then
+    PREFLIGHT_ARGS+=('--config' "${PARAM_CONFIG_FILE}")
+  fi
+
+  if [ -n "${PARAM_REQUIRED_VERSION}" ]; then
+    PREFLIGHT_ARGS+=('--required-version' "${PARAM_REQUIRED_VERSION}")
+  fi
+
+  # extra-args is intended for Black options not exposed directly by the Orb,
+  # but preserve --config and --required-version here as well so that an
+  # equivalent preflight is performed if either is supplied through it.
+  for ((i = 0; i < ${#EXTRA_ARGS[@]}; i++)); do
+    case "${EXTRA_ARGS[$i]}" in
+      --config | --required-version)
+        if ((i + 1 < ${#EXTRA_ARGS[@]})); then
+          PREFLIGHT_ARGS+=(
+            "${EXTRA_ARGS[$i]}"
+            "${EXTRA_ARGS[$((i + 1))]}"
+          )
+          i=$((i + 1))
+        fi
+        ;;
+      --config=* | --required-version=*)
+        PREFLIGHT_ARGS+=("${EXTRA_ARGS[$i]}")
+        ;;
+      *)
+        ;;
+    esac
+  done
+
+  echo 'Validating black configuration before applying exit-zero.'
+
+  set +e
+  black "${PREFLIGHT_ARGS[@]}" --code 'pass' >/dev/null
+  PREFLIGHT_STATUS=$?
+  set -e
+
+  if [ "${PREFLIGHT_STATUS}" -ne 0 ]; then
+    echo \
+      'black preflight failed; exit-zero does not mask configuration or required-version errors.' \
+      >&2
+    exit "${PREFLIGHT_STATUS}"
+  fi
 }
 
 if is_true "${PARAM_CHECK}"; then
@@ -101,7 +159,8 @@ fi
 # Word splitting is intended here because extra-args may contain several flags.
 # shellcheck disable=SC2206
 if [ -n "${PARAM_EXTRA_ARGS}" ]; then
-  BLACK_ARGS+=(${PARAM_EXTRA_ARGS})
+  EXTRA_ARGS=(${PARAM_EXTRA_ARGS})
+  BLACK_ARGS+=("${EXTRA_ARGS[@]}")
 fi
 
 # Word splitting is intended here because targets may contain several paths.
@@ -114,6 +173,11 @@ printf 'PARAM_EXIT_ZERO=%q\n' "${PARAM_EXIT_ZERO}"
 printf 'Command:'
 printf ' %q' black "${BLACK_ARGS[@]}" "${TARGETS[@]}"
 printf '\n'
+
+# Black also uses exit code 1 for a required-version mismatch. When exit-zero
+# is enabled, perform a separate validation first so that such an error cannot
+# be mistaken for the --check "would reformat" status.
+validate_exit_zero_preflight
 
 STATUS=0
 
@@ -130,9 +194,9 @@ else
   set -e
 fi
 
-# Exit code 1 means black would reformat something. Anything else, in
-# particular 123, is an internal error and must keep failing the step even
-# when exit-zero is set.
+# At this point the required-version/configuration preflight has already
+# succeeded. Exit code 1 from the formatting run can therefore be treated as
+# the --check "would reformat" result when exit-zero is enabled.
 if [ "${STATUS}" -eq 1 ] && is_true "${PARAM_EXIT_ZERO}"; then
   echo 'black reported files that would be reformatted, exit-zero is set.'
   exit 0
