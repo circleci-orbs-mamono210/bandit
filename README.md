@@ -8,14 +8,14 @@ A CircleCI Orb for running [Black](https://black.readthedocs.io/), the uncomprom
 
 This Orb provides:
 
-- A command for installing Black with `pip`
-- A command for executing Black
-- A configurable Python executor
-- Check mode and diff output by default, so the job fails on unformatted code
-- Line length, target version and style options
-- Include, exclude, extend-exclude and force-exclude patterns
-- Diff capture to a file for storage as a build artifact
-- Support for `pyproject.toml` and other Black configuration files
+* A command for installing Black with `pip`
+* A command for executing Black
+* A configurable Python executor
+* Check mode and diff output by default, so the job fails on unformatted code
+* Line length, target version and style options
+* Include, exclude, extend-exclude and force-exclude patterns
+* Diff capture to a file for storage as a build artifact
+* Support for `pyproject.toml` and other Black configuration files
 
 ## Orb Registry
 
@@ -55,12 +55,12 @@ By default, Black checks the current working directory recursively and prints a 
 
 Black's own default is to rewrite files in place. That is not useful inside a CI container, where the reformatted checkout is discarded at the end of the job, so this Orb defaults `check` and `diff` to `true`:
 
-| Parameters | Black invocation | Behaviour |
-| --- | --- | --- |
-| defaults | `black --check --diff .` | Fails on unformatted code, prints the diff |
-| `diff: false` | `black --check .` | Fails on unformatted code, prints only the summary |
-| `check: false` | `black --diff .` | Always succeeds, prints the diff |
-| `check: false`, `diff: false` | `black .` | Rewrites the files, always succeeds |
+| Parameters                    | Black invocation         | Behaviour                                          |
+| ----------------------------- | ------------------------ | -------------------------------------------------- |
+| defaults                      | `black --check --diff .` | Fails on unformatted code, prints the diff         |
+| `diff: false`                 | `black --check .`        | Fails on unformatted code, prints only the summary |
+| `check: false`                | `black --diff .`         | Always succeeds, prints the diff                   |
+| `check: false`, `diff: false` | `black .`                | Rewrites the files, always succeeds                |
 
 `--diff` on its own never fails a job. Keep `check: true` whenever the job is meant to act as a gate.
 
@@ -286,17 +286,20 @@ Before an `exit-zero` formatting run, the Orb validates Black's configuration an
 
 ## Exit Codes
 
-Black uses three primary exit codes:
+Black commonly returns the following exit codes when used by this Orb:
 
-| Code | Meaning |
-| --- | --- |
-| 0 | Nothing would change |
-| 1 | Some files would be reformatted, or the required version does not match |
-| 123 | Internal error |
+| Code | Meaning                                                                 |
+| ---- | ----------------------------------------------------------------------- |
+| 0    | Nothing would change                                                    |
+| 1    | Some files would be reformatted, or the required version does not match |
+| 2    | Command-line usage or configuration error                               |
+| 123  | Internal Black error                                                    |
 
-When `exit-zero` is enabled, the Orb performs a configuration and version preflight before the actual formatting run. A `required-version` mismatch therefore remains a failure even though Black reports it with exit code 1.
+For a normal `--check` run, Black documents `0`, `1` and `123` as the primary result codes. Exit code `2` can also be returned when Black cannot process its command-line arguments or configuration, for example when an explicitly specified configuration file cannot be found.
 
-After the preflight succeeds, `exit-zero` masks exit code 1 from the formatting run so files that would be reformatted do not stop the job. Internal errors such as exit code 123 continue to fail the step.
+When `exit-zero` is enabled, the Orb performs a configuration and version preflight before the actual formatting run. A `required-version` mismatch therefore remains a failure even though Black reports it with exit code `1`.
+
+After the preflight succeeds, `exit-zero` masks exit code `1` from the formatting run when files would be reformatted. Command-line and configuration errors such as exit code `2`, and internal errors such as exit code `123`, continue to fail the step.
 
 ## Commands
 
@@ -304,39 +307,39 @@ After the preflight succeeds, `exit-zero` masks exit code 1 from the formatting 
 
 Installs Black using `pip`.
 
-| Parameter | Type | Default | Description |
-| --- | --- | --- | --- |
-| `extras` | string | `""` | Comma-separated pip extras, such as `jupyter` |
-| `version` | string | `""` | Black version to install; empty installs the latest release |
+| Parameter | Type   | Default | Description                                                 |
+| --------- | ------ | ------- | ----------------------------------------------------------- |
+| `extras`  | string | `""`    | Comma-separated pip extras, such as `jupyter`               |
+| `version` | string | `""`    | Black version to install; empty installs the latest release |
 
 ### `black/execute`
 
 Runs Black against the selected source files or directories.
 
-| Parameter | Type | Default | Description |
-| --- | --- | --- | --- |
-| `check` | boolean | `true` | Return the status instead of writing files back |
-| `color` | enum | `auto` | Colour the diff: `auto`, `always` or `never` |
-| `config-file` | string | `""` | Configuration file to read options from |
-| `diff` | boolean | `true` | Print a diff of the changes Black would make |
-| `excluded-paths` | string | `""` | Exclusion regex, replaces the built-in list |
-| `exit-zero` | boolean | `false` | Exit successfully when files would be reformatted; version/configuration errors still fail |
-| `extend-excluded-paths` | string | `""` | Exclusion regex, added to the built-in list |
-| `extra-args` | string | `""` | Whitespace-separated additional Black arguments; shell quoting and glob expansion are not evaluated |
-| `fast` | boolean | `false` | Skip the AST equivalence check |
-| `force-excluded-paths` | string | `""` | Exclusion regex applied to explicit targets too |
-| `included-paths` | string | `""` | Inclusion regex, overrides every exclusion |
-| `line-length` | string | `""` | Characters allowed per line |
-| `no-cache` | boolean | `false` | Skip reading and writing Black's cache |
-| `output-file` | string | `""` | Path to tee the combined output into |
-| `preview` | boolean | `false` | Enable the next major release's style changes |
-| `required-version` | string | `""` | Fail unless Black reports this version; never masked by `exit-zero` |
-| `skip-magic-trailing-comma` | boolean | `false` | Ignore trailing commas as a splitting hint |
-| `skip-string-normalization` | boolean | `false` | Leave string quotes and prefixes alone |
-| `target-versions` | string | `""` | Space or comma separated Python versions |
-| `targets` | string | `.` | Whitespace-separated files or directories; shell glob expansion is not performed |
-| `verbose` | boolean | `false` | Report unchanged and skipped files |
-| `workers` | string | `""` | Number of parallel worker processes |
+| Parameter                   | Type    | Default | Description                                                                                         |
+| --------------------------- | ------- | ------- | --------------------------------------------------------------------------------------------------- |
+| `check`                     | boolean | `true`  | Return the status instead of writing files back                                                     |
+| `color`                     | enum    | `auto`  | Colour the diff: `auto`, `always` or `never`                                                        |
+| `config-file`               | string  | `""`    | Configuration file to read options from                                                             |
+| `diff`                      | boolean | `true`  | Print a diff of the changes Black would make                                                        |
+| `excluded-paths`            | string  | `""`    | Exclusion regex, replaces the built-in list                                                         |
+| `exit-zero`                 | boolean | `false` | Exit successfully when files would be reformatted; version/configuration errors still fail          |
+| `extend-excluded-paths`     | string  | `""`    | Exclusion regex, added to the built-in list                                                         |
+| `extra-args`                | string  | `""`    | Whitespace-separated additional Black arguments; shell quoting and glob expansion are not evaluated |
+| `fast`                      | boolean | `false` | Skip the AST equivalence check                                                                      |
+| `force-excluded-paths`      | string  | `""`    | Exclusion regex applied to explicit targets too                                                     |
+| `included-paths`            | string  | `""`    | Inclusion regex, overrides every exclusion                                                          |
+| `line-length`               | string  | `""`    | Characters allowed per line                                                                         |
+| `no-cache`                  | boolean | `false` | Skip reading and writing Black's cache                                                              |
+| `output-file`               | string  | `""`    | Path to tee the combined output into                                                                |
+| `preview`                   | boolean | `false` | Enable the next major release's style changes                                                       |
+| `required-version`          | string  | `""`    | Fail unless Black reports this version; never masked by `exit-zero`                                 |
+| `skip-magic-trailing-comma` | boolean | `false` | Ignore trailing commas as a splitting hint                                                          |
+| `skip-string-normalization` | boolean | `false` | Leave string quotes and prefixes alone                                                              |
+| `target-versions`           | string  | `""`    | Space or comma separated Python versions                                                            |
+| `targets`                   | string  | `.`     | Whitespace-separated files or directories; shell glob expansion is not performed                    |
+| `verbose`                   | boolean | `false` | Report unchanged and skipped files                                                                  |
+| `workers`                   | string  | `""`    | Number of parallel worker processes                                                                 |
 
 ## Executor
 
@@ -346,10 +349,10 @@ A configurable CircleCI Python executor for running Black.
 
 Black is not preinstalled. Run `black/install` before `black/execute`.
 
-| Parameter | Type | Default | Description |
-| --- | --- | --- | --- |
-| `image` | string | `cimg/python:3.14` | Docker image used by the executor |
-| `resource_class` | enum | `small` | CircleCI resource class |
+| Parameter        | Type   | Default            | Description                       |
+| ---------------- | ------ | ------------------ | --------------------------------- |
+| `image`          | string | `cimg/python:3.14` | Docker image used by the executor |
+| `resource_class` | enum   | `small`            | CircleCI resource class           |
 
 Supported resource classes are `small`, `medium`, `medium+` and `large`.
 
@@ -368,12 +371,12 @@ The Orb source is stored under `src/` in unpacked Orb format.
 
 The CircleCI pipeline performs:
 
-- Orb linting
-- Orb packing
-- Orb review
-- ShellCheck
-- Integration tests
-- Production publishing from semantic version tags
+* Orb linting
+* Orb packing
+* Orb review
+* ShellCheck
+* Integration tests
+* Production publishing from semantic version tags
 
 The Orb slug has to exist in the registry before the first publish:
 
@@ -390,3 +393,4 @@ v1.2.3
 ## License
 
 This project is released under the [MIT License](https://github.com/circleci-orbs-mamono210/black/blob/main/LICENSE).
+
