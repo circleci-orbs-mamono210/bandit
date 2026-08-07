@@ -109,6 +109,73 @@ jobs:
 
             echo 'required-version mismatch correctly remained a failure.'
 
+      # Verify that targets and extra-args are split into arrays without
+      # Bash pathname expansion. Both values below match files/directories in
+      # the checkout if normal glob expansion is accidentally performed.
+      - run:
+          name: Verify argument splitting does not expand globs
+          command: |
+            set -euo pipefail
+
+            set +e
+            output="$(
+              PARAM_CHECK='true' \
+              PARAM_COLOR='auto' \
+              PARAM_CONFIG_FILE='' \
+              PARAM_DIFF='true' \
+              PARAM_EXCLUDED_PATHS='' \
+              PARAM_EXIT_ZERO='false' \
+              PARAM_EXTEND_EXCLUDED_PATHS='' \
+              PARAM_EXTRA_ARGS='--force-exclude .*' \
+              PARAM_FAST='false' \
+              PARAM_FORCE_EXCLUDED_PATHS='' \
+              PARAM_INCLUDED_PATHS='' \
+              PARAM_LINE_LENGTH='' \
+              PARAM_NO_CACHE='false' \
+              PARAM_OUTPUT_FILE='' \
+              PARAM_PREVIEW='false' \
+              PARAM_REQUIRED_VERSION='' \
+              PARAM_SKIP_MAGIC_TRAILING_COMMA='false' \
+              PARAM_SKIP_STRING_NORMALIZATION='false' \
+              PARAM_TARGET_VERSIONS='' \
+              PARAM_TARGETS='tests/*' \
+              PARAM_VERBOSE='false' \
+              PARAM_WORKERS='' \
+                bash src/scripts/execute.sh 2>&1
+            )"
+            status=$?
+            set -e
+
+            printf '%s\n' "${output}"
+            echo "Black exit status: ${status}"
+
+            command_line="$(
+              printf '%s\n' "${output}" |
+                grep '^Command:' |
+                head -n 1
+            )"
+
+            if [ -z "${command_line}" ]; then
+              echo 'Command line was not printed'
+              exit 1
+            fi
+
+            # printf %q escapes the literal '*' as '\*'. If Bash expanded
+            # the globs before invoking Black, these strings would not exist.
+            if ! printf '%s\n' "${command_line}" |
+              grep -Fq -- '--force-exclude .\*'; then
+              echo 'extra-args glob was expanded unexpectedly'
+              exit 1
+            fi
+
+            if ! printf '%s\n' "${command_line}" |
+              grep -Fq -- 'tests/\*'; then
+              echo 'targets glob was expanded unexpectedly'
+              exit 1
+            fi
+
+            echo 'Globs were preserved as literal Black arguments.'
+
       # exit-zero must swallow the "would reformat" status, and the report
       # must land on disk with no ANSI escape sequences in it.
       - black/execute:
@@ -173,13 +240,17 @@ jobs:
           targets: tests
 
       # Smoke test for argument construction: space separated targets, a
-      # repeated --target-version, --workers and --verbose. black exits 0
-      # either way here, so this only guards against a malformed invocation.
+      # repeated --target-version, --workers and --verbose.
       - black/execute:
           target-versions: py311 py312
           targets: tests/clean tests/clean/formatted.py
           verbose: true
           workers: "2"
+
+      # Verify that multiple extra arguments are split and passed to Black.
+      - black/execute:
+          extra-args: --workers 2 --verbose
+          targets: tests/clean
 
       # Write mode. This rewrites the fixture, so keep it last in this job.
       - black/execute:

@@ -131,7 +131,34 @@ Use `targets` to select files or directories.
     targets: src tests scripts
 ```
 
-Targets are supplied as a space-separated string.
+`targets` is parsed as a whitespace-separated list. Each resulting item is passed to Black as a separate argument.
+
+The Orb does not ask Bash to perform pathname expansion while parsing this parameter. Characters such as `*`, `?` and `[]` are therefore preserved and passed literally to Black rather than being expanded according to files in the CircleCI checkout.
+
+For example:
+
+```yaml
+- black/execute:
+    targets: src tests
+```
+
+is passed as two arguments:
+
+```text
+src
+tests
+```
+
+Because the parameter is whitespace-separated, paths containing whitespace are not currently supported.
+
+For example, the following does not represent a single path:
+
+```yaml
+- black/execute:
+    targets: "tests/my source"
+```
+
+Supporting paths containing whitespace would require a different parameter representation and is outside the current interface.
 
 ## Excluding Paths
 
@@ -173,12 +200,36 @@ Black also skips everything listed in `.gitignore` by default.
     skip-string-normalization: true
 ```
 
-`preview: true` enables the style changes scheduled for the next major release. Options not exposed by the Orb can be passed with `extra-args`:
+`preview: true` enables the style changes scheduled for the next major release.
+
+Options not exposed directly by the Orb can be passed with `extra-args`:
 
 ```yaml
 - black/execute:
     extra-args: --unstable
 ```
+
+Multiple arguments can be supplied as a whitespace-separated string:
+
+```yaml
+- black/execute:
+    extra-args: --workers 2 --verbose
+```
+
+The Orb splits `extra-args` on whitespace and passes each item to Black as a separate argument.
+
+Bash pathname expansion is not performed during this parsing. Values containing `*`, `?` or `[]` are therefore not expanded according to files in the CircleCI checkout.
+
+`extra-args` is not evaluated as a shell command line. Shell quoting syntax inside the parameter is not reinterpreted.
+
+For example:
+
+```yaml
+- black/execute:
+    extra-args: '--include "foo bar"'
+```
+
+does not guarantee that `"foo bar"` is passed as one argument. Arguments that require embedded whitespace should instead use a dedicated Orb parameter where one is available.
 
 ## Formatting Jupyter Notebooks
 
@@ -271,7 +322,7 @@ Runs Black against the selected source files or directories.
 | `excluded-paths` | string | `""` | Exclusion regex, replaces the built-in list |
 | `exit-zero` | boolean | `false` | Exit successfully when files would be reformatted; version/configuration errors still fail |
 | `extend-excluded-paths` | string | `""` | Exclusion regex, added to the built-in list |
-| `extra-args` | string | `""` | Additional Black command-line arguments |
+| `extra-args` | string | `""` | Whitespace-separated additional Black arguments; shell quoting and glob expansion are not evaluated |
 | `fast` | boolean | `false` | Skip the AST equivalence check |
 | `force-excluded-paths` | string | `""` | Exclusion regex applied to explicit targets too |
 | `included-paths` | string | `""` | Inclusion regex, overrides every exclusion |
@@ -283,7 +334,7 @@ Runs Black against the selected source files or directories.
 | `skip-magic-trailing-comma` | boolean | `false` | Ignore trailing commas as a splitting hint |
 | `skip-string-normalization` | boolean | `false` | Leave string quotes and prefixes alone |
 | `target-versions` | string | `""` | Space or comma separated Python versions |
-| `targets` | string | `.` | Space-separated files or directories |
+| `targets` | string | `.` | Whitespace-separated files or directories; shell glob expansion is not performed |
 | `verbose` | boolean | `false` | Report unchanged and skipped files |
 | `workers` | string | `""` | Number of parallel worker processes |
 

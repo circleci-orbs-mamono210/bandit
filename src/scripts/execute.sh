@@ -3,6 +3,7 @@ set -eo pipefail
 
 BLACK_ARGS=()
 EXTRA_ARGS=()
+TARGETS=()
 
 is_true() {
   case "${1,,}" in
@@ -156,16 +157,16 @@ if is_true "${PARAM_VERBOSE}"; then
   BLACK_ARGS+=('--verbose')
 fi
 
-# Word splitting is intended here because extra-args may contain several flags.
-# shellcheck disable=SC2206
+# Split extra-args on shell whitespace without evaluating shell syntax or
+# performing pathname expansion.
 if [ -n "${PARAM_EXTRA_ARGS}" ]; then
-  EXTRA_ARGS=(${PARAM_EXTRA_ARGS})
+  read -r -a EXTRA_ARGS <<< "${PARAM_EXTRA_ARGS}"
   BLACK_ARGS+=("${EXTRA_ARGS[@]}")
 fi
 
-# Word splitting is intended here because targets may contain several paths.
-# shellcheck disable=SC2206
-TARGETS=(${PARAM_TARGETS})
+# Split targets on shell whitespace without performing pathname expansion.
+# Paths containing whitespace are not supported by this parameter format.
+read -r -a TARGETS <<< "${PARAM_TARGETS}"
 
 printf 'PARAM_CHECK=%q\n' "${PARAM_CHECK}"
 printf 'PARAM_DIFF=%q\n' "${PARAM_DIFF}"
