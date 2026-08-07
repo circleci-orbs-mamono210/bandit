@@ -31,7 +31,7 @@ The default executor uses a CircleCI Python convenience image. Black is not prei
 version: 2.1
 
 orbs:
-  black: orbss/black@x.y.z
+  black: orbss/black@1.0.0
 
 jobs:
   execute-black:
@@ -46,8 +46,6 @@ workflows:
     jobs:
       - execute-black
 ```
-
-Replace `x.y.z` with the Orb version to use.
 
 By default, Black checks the current working directory recursively and prints a diff of the changes it would make. The job fails when any file is not formatted. Nothing is written back to the checkout.
 
@@ -72,7 +70,7 @@ The commands can be used with an existing Docker executor. Run `black/install` w
 version: 2.1
 
 orbs:
-  black: orbss/black@x.y.z
+  black: orbss/black@1.0.0
 
 jobs:
   execute-black:
@@ -253,7 +251,7 @@ Use `output-file` to tee Black's combined output into a file. The parent directo
 version: 2.1
 
 orbs:
-  black: orbss/black@x.y.z
+  black: orbss/black@1.0.0
 
 jobs:
   execute-black:
@@ -365,6 +363,10 @@ executor:
 
 Black defaults to one worker per CPU. On a `small` resource class, set `workers` explicitly if the formatting run becomes unstable.
 
+## Changelog
+
+Release history and notable changes are recorded in [CHANGELOG.md](CHANGELOG.md).
+
 ## Development
 
 The Orb source is stored under `src/` in unpacked Orb format.
@@ -384,11 +386,13 @@ The Orb slug has to exist in the registry before the first publish:
 circleci orb create orbss/black --no-prompt
 ```
 
-Production releases use tags in the following format:
+Production releases use Semantic Versioning tags:
 
 ```text
-v1.2.3
+v1.0.0
 ```
+
+The `v1.0.0` tag publishes Orb version `1.0.0`.
 
 ## License
 
