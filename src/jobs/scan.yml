@@ -1,0 +1,31 @@
+---
+description: >
+  Check out and scan Python code with Bandit. Findings at or above the
+  selected severity level fail the job.
+executor: default
+parameters:
+  bandit-version:
+    default: ''
+    description: >
+      Version of Bandit to install. Leave empty for the latest version
+      that pip can install in the executor.
+    type: string
+  targets:
+    default: '.'
+    description: >
+      Files or directories to scan recursively. Separate paths with spaces,
+      tabs, or newlines. The default is the current directory.
+    type: string
+  severity-level:
+    default: all
+    description: >
+      Minimum severity to report. Use 'all' to include all severities.
+    enum: ["all", "low", "medium", "high"]
+    type: enum
+steps:
+  - checkout
+  - install:
+      version: <<parameters.bandit-version>>
+  - execute:
+      targets: <<parameters.targets>>
+      severity-level: <<parameters.severity-level>>
