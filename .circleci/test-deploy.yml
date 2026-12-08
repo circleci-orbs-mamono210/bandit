@@ -14,6 +14,11 @@ jobs:
     steps:
       - checkout
 
+      - run:
+          name: Show CIRCLE_SHA1
+          command: |
+            printf 'CIRCLE_SHA1=%s\n' "${CIRCLE_SHA1:-}"
+
       - bandit/install:
           extras: toml
           version: "1.9.4"
