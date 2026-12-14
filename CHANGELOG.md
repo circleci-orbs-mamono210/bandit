@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-14
+
+### Added
+
+* Added the `bandit/scan` job to check out code, install Bandit and scan recursively with the existing commands. It accepts `bandit-version`, `targets` and `severity-level`.
+* Added README and Orb examples for scanning the current directory with defaults and scanning `src` with Bandit 1.9.4 at high severity.
+* Added a scan of `tests/clean` to the checks required for production publishing and a `CIRCLE_SHA1` log line to `command-tests`.
+
 ## [1.0.0] - 2026-08-15
 
 ### Changed
@@ -154,7 +162,8 @@ Initial release of the Bandit CircleCI Orb.
 * Added Orb linting, packing, review and ShellCheck to the development pipeline.
 * Added production publishing from Semantic Versioning tags.
 
-[Unreleased]: https://github.com/circleci-orbs-mamono210/bandit/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/circleci-orbs-mamono210/bandit/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/circleci-orbs-mamono210/bandit/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/circleci-orbs-mamono210/bandit/compare/v0.0.14...v1.0.0
 [0.0.14]: https://github.com/circleci-orbs-mamono210/bandit/compare/v0.0.13...v0.0.14
 [0.0.13]: https://github.com/circleci-orbs-mamono210/bandit/compare/v0.0.12...v0.0.13

@@ -1,0 +1,15 @@
+---
+description: >
+  Scan the src directory with Bandit 1.9.4 and fail the job on
+  high-severity findings.
+usage:
+  version: 2.1
+  orbs:
+    bandit: orbss/bandit@1.1.0
+  workflows:
+    security-check:
+      jobs:
+        - bandit/scan:
+            bandit-version: "1.9.4"
+            targets: src
+            severity-level: high

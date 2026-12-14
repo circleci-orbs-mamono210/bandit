@@ -8,6 +8,7 @@ A CircleCI Orb for running [Bandit](https://bandit.readthedocs.io/), a security 
 
 This Orb provides:
 
+* A reusable `bandit/scan` job for scanning a repository or selected paths
 * A command for installing Bandit with `pip`
 * A command for executing Bandit
 * A configurable Python executor
@@ -32,6 +33,57 @@ orbss/bandit@1.0.0
 Version `1.0.0` marks the current public command, parameter and executor interface as stable.
 
 ## Quick Start
+
+### `bandit/scan`
+
+Add `bandit/scan` to a workflow to scan the current directory recursively. The job checks out your code on `bandit/default`, runs `bandit/install`, then runs `bandit/execute`.
+
+```yaml
+version: 2.1
+
+orbs:
+  bandit: orbss/bandit@1.1.0
+
+workflows:
+  security-check:
+    jobs:
+      - bandit/scan
+```
+
+The job prints findings to the log (`format: screen`) and uses `exit-zero: false`. Bandit exits with code 0 for a clean scan. If a finding meets the severity threshold, Bandit exits with code 1 and the job fails.
+
+This example sets all three optional parameters to scan only `src` with Bandit 1.9.4 and fail on high-severity findings.
+
+```yaml
+version: 2.1
+
+orbs:
+  bandit: orbss/bandit@1.1.0
+
+workflows:
+  security-check:
+    jobs:
+      - bandit/scan:
+          bandit-version: "1.9.4"
+          targets: src
+          severity-level: high
+```
+
+| Parameter        | Type   | Default | Description                                                                              |
+| ---------------- | ------ | ------: | ---------------------------------------------------------------------------------------- |
+| `bandit-version` | string |    `""` | Bandit version to install. If empty, pip selects the latest compatible version.          |
+| `targets`        | string |     `.` | Files or directories to scan recursively. Separate paths with spaces, tabs or newlines.  |
+| `severity-level` | enum   |   `all` | Set a minimum of `low`, `medium` or `high`. The default `all` omits the severity filter. |
+
+`orbss/bandit@1.1.0` pins the Orb version. Pin `bandit-version` as well to keep the scanner version consistent across runs. Otherwise, a later run can install a newer Bandit release.
+
+The job uses the same [target parsing rules](#scanning-selected-paths) as `bandit/execute`. Quotes and glob characters are literal, so each path must be free of whitespace.
+
+### Using the commands in your own job
+
+Use `bandit/install` and `bandit/execute` in your own job to save [JSON](#saving-a-json-report) or [SARIF](#saving-a-sarif-report) reports, or to [compare against a baseline](#baseline-comparison).
+
+To change the Docker image or resource class, set `image` or `resource_class` on the [`bandit/default` executor](#executor).
 
 The default executor uses a CircleCI Python convenience image. Bandit is not preinstalled, so run `bandit/install` before `bandit/execute`.
 
