@@ -2,7 +2,7 @@ version: 2.1
 
 orbs:
   # Pin the published candidate independently of the checkout revision.
-  bandit: orbss/bandit@dev:72253300790a331180919d6027a1ca002f8b9792
+  bandit: orbss/bandit@dev:da3b6a1f31df1cb4457f9d8fc0e0db242371fba8
 
 workflows:
   scan-negative:
